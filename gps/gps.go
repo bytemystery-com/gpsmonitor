@@ -1605,7 +1605,7 @@ func (gps *Gps) parseNmea(line string) {
 				case strings.HasPrefix(token, "QTM"): // Quectel
 					log.Printf("Quectel private token '%s' - %v", sArray[0], sArray)
 					switch token {
-					case "QTMVERNO":
+					case "QTMVERNO", "QTMVERN":
 						// Quectel version
 						log.Printf("Queltec version %v", sArray[1:])
 						v, err := gps.qtmParseVersion(sArray[1:])
@@ -1892,7 +1892,7 @@ const (
 	QTM_LC29HCA
 	QTM_LC29HDA
 	QTM_LC29HEA
-	QTM_LG290P
+	QTM_LG290P // does not work !!!
 )
 
 func (model QTMModel) MarshalText() (text []byte, err error) {
@@ -1967,7 +1967,7 @@ func (gps *Gps) qtmParseVersion(sArray []string) (*QTMVersion, error) {
 		case "LG290P0":
 			ver.Model = QTM_LG290P
 			if len(fullVer) >= 10 {
-				fullVer = fullVer[:7] + fullVer[10:] // Entfernt "3AA" bzw. "1AA" für das spätere fullVer[7:]
+				ver.Firmware = fullVer[:7] + fullVer[10:] // Entfernt "3AA" bzw. "1AA" für das spätere fullVer[7:]
 			}
 		default:
 			ver.Model = QTM_UNKNOWN
@@ -2093,6 +2093,18 @@ func (gps *Gps) qtmRebootQtm() error {
 	return fmt.Errorf("version not available")
 }
 
+func (gps *Gps) qtmStop() error {
+	if gps.qtmVersion != nil {
+		_, err := gps.writer.Write([]byte(gps.buildNmeaCmd("$PQTMGNSSSTOP")))
+		if err != nil {
+			return err
+		}
+		time.Sleep(250 * time.Millisecond)
+		return nil
+	}
+	return fmt.Errorf("version not available")
+}
+
 func (gps *Gps) qtmSave() error {
 	switch gps.qtmVersion.Model {
 	case QTM_LG290P:
@@ -2132,7 +2144,9 @@ func (gps *Gps) qtmSetBaudrate(baudRate int) error {
 		saveReboot := false
 		switch gps.qtmVersion.Model {
 		case QTM_LG290P:
-			str = fmt.Sprintf("$PQTMCFGUART,W,%d", baudRate)
+			gps.qtmStop()
+			str = fmt.Sprintf("PQTMCFGUART,W,%d,8,0,1,0", baudRate)
+			saveReboot = true
 		default:
 			str = fmt.Sprintf("$PAIR864,0,0,%d", baudRate)
 			saveReboot = true
@@ -2224,9 +2238,9 @@ func (gps *Gps) qtmSetNavMode(mode int) error {
 }
 
 func (gps *Gps) qtmSendCfg() {
-	// gps.qtmSetUpdateRate()
-	// gps.qtmSetBaudrate(38400)
-	// gps.qtmSetSatCfg()
+	//gps.qtmSetUpdateRate()
+	// gps.qtmSetBaudrate(115200)
+	//gps.qtmSetSatCfg()
 	gps.qtmGetSatCfg()
 	// gps.qtmGetNavMode()
 
@@ -2253,6 +2267,24 @@ func (gps *Gps) doSatMapCleanup() {
 	}
 }
 
+/*
+LG290P: does not raect on commands on UART2
+to chnage this it must be connected via USB anf the following sequence must be sent:
+
+1. $PQTMGNSSSTOP*09                   (GNSS-Engine anhalten)
+2. $PQTMCFGPROT,W,1,2,1,1*39         (UART2: Befehlsempfang NMEA_IN & Ausgabe NMEA_OUT aktivieren)
+3. $PQTMCFGUART,W,2,115200,8,0,1,0*0F (Optional: UART2 auf 115200 Baud 8N1 umstellen)
+4. $PQTMSAVEPAR*5A                   (Alles dauerhaft ins Flash speichern)
+5. $PQTMSRR*4B                       (Modul neu starten -> Einstellungen ab sofort aktiv)
+*/
+func (gps *Gps) sendNmeaCmd(cmd string) error {
+	_, err := gps.writer.Write([]byte(gps.buildNmeaCmd(cmd)))
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (gps *Gps) Start(notify chan<- any) {
 	gps.notify = notify
 	reader := bufio.NewReader(gps.reader)
@@ -2267,7 +2299,16 @@ func (gps *Gps) Start(notify chan<- any) {
 	var b byte
 	var err error
 	locked := false
-
+	/*
+		gps.sendNmeaCmd("$PQTMGNSSSTOP")
+		time.Sleep(1 * time.Second)
+		gps.sendNmeaCmd("$PQTMCFGPROT,W,1,2,1,1")
+		time.Sleep(1 * time.Second)
+		gps.sendNmeaCmd("$PQTMSAVEPAR")
+		time.Sleep(1 * time.Second)
+		gps.sendNmeaCmd("$PQTMSRR")
+		time.Sleep(1 * time.Second)
+	*/
 	for {
 		b, err = reader.ReadByte()
 		if err != nil {
