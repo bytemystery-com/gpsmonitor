@@ -111,7 +111,7 @@ func (sd *SdData) writeHeader(file string) error {
 }
 
 func (sd *SdData) WriteEntry(data *SdDataEntry) error {
-	now := time.Now()
+	now := time.Now().UTC()
 	return sd.writeEntryInternal(sd.buildFileName(now), data, &now)
 }
 
