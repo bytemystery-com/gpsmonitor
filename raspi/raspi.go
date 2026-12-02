@@ -48,15 +48,19 @@ import (
 
 var RebbotRequested atomic.Bool
 
-// in Hz
 func GetCPUFrequency() (uint64, error) {
 	out, err := exec.Command("vcgencmd", "measure_clock", "arm").Output()
 	if err != nil {
 		return 0, err
 	}
 
-	var hz uint64
-	_, err = fmt.Sscanf(string(out), "frequency(0)=%d", &hz)
+	// Teilt "frequency(48)=600000000\n" in ["frequency(48)", "600000000\n"]
+	parts := strings.Split(strings.TrimSpace(string(out)), "=")
+	if len(parts) != 2 {
+		return 0, fmt.Errorf("unknown format: %q", string(out))
+	}
+
+	hz, err := strconv.ParseUint(parts[1], 10, 64)
 	if err != nil {
 		return 0, err
 	}
