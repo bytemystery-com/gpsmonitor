@@ -2238,9 +2238,9 @@ func (gps *Gps) qtmSetNavMode(mode int) error {
 }
 
 func (gps *Gps) qtmSendCfg() {
-	//gps.qtmSetUpdateRate()
+	// gps.qtmSetUpdateRate()
 	// gps.qtmSetBaudrate(115200)
-	//gps.qtmSetSatCfg()
+	// gps.qtmSetSatCfg()
 	gps.qtmGetSatCfg()
 	// gps.qtmGetNavMode()
 
