@@ -67,7 +67,6 @@ function doLoad()
 	
 	if ((tmp = document.getElementById("version")))
 		tmp.textContent = version;
-
 }
 
 function doLoadGpsViews()
@@ -86,7 +85,7 @@ function doUpdateGpsViews(sats)
 	});
 }
 
-function doExport(){
+function doGpx(f){
 	let ctrl, startDateCtrl = null, endDateCtrl = null;
 	let startDateArray, endDateArray;
 	startDateCtrl = document.getElementById("startdate");
@@ -111,24 +110,81 @@ function doExport(){
 
 			if (match) {
 				filename = match[1];
-			}			
+			}
 
-			const blob = request.response;
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement("a");
-
-			a.href = url;
-			a.download = filename;
-
-			document.body.appendChild(a);
-			a.click();
-			a.remove();
-
-			setTimeout(() => URL.revokeObjectURL(url), 1000);
+			f(request.response, filename)
 		}
 	};
-
 	request.send();
+}
+
+function doGpxExport(){
+	doGpx(function(data, name){
+		const url = URL.createObjectURL(data);
+		const a = document.createElement("a");
+
+		a.href = url;
+		a.download = name;
+
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	})
+}
+
+function doGpxOpen(){
+	doGpx(function(data, name){
+		doOpenGpx(data, name)
+	})
+}
+
+async function doOpenGpx(gpxBlob, filename = "track.gpx") {
+    // 1. Sicherstellen, dass filename auf .gpx endet (Pflicht für die Formaterkennung)
+    if (!filename || !filename.toLowerCase().endsWith(".gpx")) {
+        filename = (filename || "track") + ".gpx";
+    }
+
+    const gpxText = await gpxBlob.text();
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.enctype = "multipart/form-data"; // Verhindert URL-Encoding-Aufblähung bei großen Dateien
+    form.action = "https://www.gpsvisualizer.com/map";
+    form.target = "tab_gpx_open";
+
+	const fields = {
+		format: "leaflet",
+		units: "metric",
+
+		// Höhenprofil aktivieren & fehlende Höhen automatisch ergänzen
+		add_elevation: "auto",       // "no" falls deine GPX bereits gute <ele>-Werte hat
+		profile_allow: "1",          // Aktiviert das Höhenprofil
+		profile_visible: "1",        // Klappt das Höhenprofil direkt beim Laden auf
+
+		trk_colorize: "none",
+        colorize_min: "0",
+        colorize_max: "10",
+        trk_width: "4",
+        trk_stats: "1",
+		trk_legend: "1",
+		filename: filename,
+		data: gpxText,
+		submitted: "Draw the map"
+	};
+
+    for (const [name, value] of Object.entries(fields)) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
 }
 
 function doRestart()

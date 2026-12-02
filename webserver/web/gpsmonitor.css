@@ -398,6 +398,19 @@ Trebuchet MS Sans-serif
     transform: scale(0.96);    /* Button drückt sich im Grid leicht ein */
     background-color: #d0e5ff; /* Etwas dunkleres Blau beim Drücken */
 }
+
+
+.export_checkbox-item {
+    padding: 4px 8px 4px 0;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    box-sizing: border-box;
+}
+
+
 /* */
 
 
@@ -427,4 +440,23 @@ Trebuchet MS Sans-serif
 	width: 22em;
 	height: 24em;
 	overflow-y: auto;
+}
+
+.export_links {
+	clear: both;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px 15px;
+	padding-top: 10px;
+	padding-right: 20px;
+	font-size: 14px;
+}
+
+.export_links a {
+	color: #0056b3;
+	text-decoration: none;
+}
+
+.export_links a:hover {
+	text-decoration: underline;
 }

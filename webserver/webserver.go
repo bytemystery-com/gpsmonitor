@@ -396,8 +396,8 @@ func (ws *WebServer) export(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	filename := "track.gpx"
+	const layoutFull = "2006-01-02_15-04"
+	filename := fmt.Sprintf("%s - %s.gpx", s.Format(layoutFull), e.Format(layoutFull))
 	w.Header().Set("Content-Type", "application/gpx+xml")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
 

@@ -274,9 +274,31 @@ func (sd *SdData) ReadCsv(path string, start time.Time, end time.Time, entries *
 		}
 		var entry Trkpt
 		parts := strings.Split(line, ";")
-		dateTime, err := time.ParseInLocation("2006-01-02 15:04:05", parts[0], time.Local)
+		if len(parts) <= 17 {
+			continue
+		}
+		fix, err := strconv.Atoi(parts[8])
+		if fix < 2 {
+			continue
+		}
+
+		if len(parts[2]) == 0 || len(parts[3]) == 0 {
+			continue
+		}
+
+		dateTimeSys, err := time.ParseInLocation("2006-01-02 15:04:05", parts[0], time.Local)
 		if err != nil {
 			continue
+		}
+		dateTimeGps, err := time.ParseInLocation("2006-01-02 15:04:05", parts[1], time.Local)
+		if err != nil {
+			continue
+		}
+		var dateTime time.Time
+		if dateTimeGps.Year() >= 2026 {
+			dateTime = dateTimeGps
+		} else {
+			dateTime = dateTimeSys
 		}
 		if !dateTime.Before(start) && !dateTime.After(end) {
 			entry.TimeAsTime = dateTime.UTC()
@@ -343,7 +365,8 @@ func (sd *SdData) GetData(startTime, endTime time.Time) ([]byte, error) {
 	track := make([]Trk, 0, 1)
 	trackName := "GPS Track"
 	if len(entries) > 0 {
-		trackName = "Track " + entries[0].TimeAsTime.Local().Format("2006-01-02 15:04")
+		const dateFormat = "2006-01-02 15:04"
+		trackName = fmt.Sprintf("Track %s - %s", entries[0].TimeAsTime.Local().Format(dateFormat), entries[len(entries)-1].TimeAsTime.Local().Format(dateFormat))
 	}
 	track = append(track, Trk{
 		Name: trackName,
