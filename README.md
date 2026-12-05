@@ -117,7 +117,7 @@ License: MIT
 
 ## GPX
 
-![alt text](/examples/example.gpx "Example GPX")
+![alt text](/example/example.gpx "Example GPX")
 
 ## Links
 
