@@ -115,6 +115,10 @@ License: MIT
 ![alt text](/screenshots/sat.jpg "Sky view")
 ![alt text](/screenshots/tooltip.jpg "Tooltip")
 
+## GPX
+
+![alt text](/examples/example.gpx "Example GPX")
+
 ## Links
 
 - [Readme](https://bytemystery-com.github.io/gpsmonitor/)
