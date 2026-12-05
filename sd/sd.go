@@ -355,7 +355,7 @@ func (sd *SdData) GetData(startTime, endTime time.Time) ([]byte, error) {
 	end := time.Date(endTime.Year(), endTime.Month(), endTime.Day(), 23, 59, 59, 0, endTime.Location())
 	var path string
 	day := start
-	entries := make([]*Trkpt, 0, 1000)
+	entries := make([]*Trkpt, 0, 3000)
 	for day.Before(end) || day.Equal(end) {
 		path = sd.GetFilePath(day)
 		sd.ReadCsv(path, startTime, endTime, &entries)
