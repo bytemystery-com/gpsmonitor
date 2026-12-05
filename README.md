@@ -46,6 +46,7 @@ License: MIT
 
 ![alt text](/screenshots/main.jpg "Main page (M9N)")
 ![alt text](/screenshots/main_LC29EA.jpg "Main page (LC29EA)")
+![alt text](/screenshots/main_LC29AA_zero.jpg "Main page (LC29AA on Rasperry Pi Zero 2W)")
 ![alt text](/screenshots/sat.jpg "Sky view")
 ![alt text](/screenshots/tooltip.jpg "Tooltip")
 
