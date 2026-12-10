@@ -84,8 +84,9 @@ type WebDataGps struct {
 }
 
 type WebGpsVersions struct {
-	Ublox *gps.UBXVer     `json:"ubx,omitempty"`
-	Qtm   *gps.QTMVersion `json:"qtm,omitempty"`
+	Ublox *gps.UBXVer         `json:"ubx,omitempty"`
+	Qtm   *gps.QTMVersion     `json:"qtm,omitempty"`
+	Uni   *gps.UnicoreVersion `json:"uni,omitempty"`
 }
 
 type WebDataAll struct {

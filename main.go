@@ -128,6 +128,7 @@ func (w WebCallbacksImpl) GetData() *webserver.WebDataAll {
 			Version: webserver.WebGpsVersions{
 				Ublox: Data.Gps.GetUbxVersion(),
 				Qtm:   Data.Gps.GetQtmVersion(),
+				Uni:   Data.Gps.GetUnicoreVersion(),
 			},
 		}
 		return &data
@@ -247,6 +248,7 @@ begin:
 		port.ResetInputBuffer()
 	})
 	g.Trace = Data.Config.GetBoolValue(cfg.SECTION_SYSTEM, cfg.KEY_SYSTEM_GPS_TRACE, cfg.DEF_GPS_TRACE)
+	g.Trace = true
 	Data.Gps = g
 
 	if err != nil {

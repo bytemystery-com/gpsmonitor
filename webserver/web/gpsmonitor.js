@@ -462,6 +462,8 @@ function doPeriodic()
 							setValue("summary_model", "summary_tr_model", ver.qtm.model, null)
 						} else if (ver?.ubx != null) {
 							setValue("summary_model", "summary_tr_model", ver.ubx.model, null)
+						} else if (ver?.uni != null) {
+							setValue("summary_model", "summary_tr_model", ver.uni.model, null)
 						} else {
 							setValue("summary_model", "summary_tr_model", null, null)
 						}

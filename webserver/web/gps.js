@@ -485,59 +485,118 @@ class GpsView {
 	getSignalName(signalId) {
 		switch (signalId) {
 		case "UNKNOWN":
-			return "---"
+			return "---";
+
+		// GPS
 		case "GPS_L1CA":
-			return "GPS L1 C/A"
-		case "GPS_L2CL":
-			return "GPS L2 CL"
+			return "GPS L1 C/A";
+		case "GPS_L1PY":
+			return "GPS L1 P(Y)";
+		case "GPS_L1M":
+			return "GPS L1 M";
+		case "GPS_L2PY":
+			return "GPS L2 P(Y)";
 		case "GPS_L2CM":
-			return "GPS L2 CM"
+			return "GPS L2 CM";
+		case "GPS_L2CL":
+			return "GPS L2 CL";
 		case "GPS_L5I":
-			return "GPS L5 I"
+			return "GPS L5 I";
 		case "GPS_L5Q":
-			return "GPS L5 Q"
+			return "GPS L5 Q";
+
+		// SBAS
 		case "SBAS_L1CA":
-			return "SBAS L1 C/A"
-		case "GALILEO_E1":
-			return "Galileo E1"
+			return "SBAS L1 C/A";
+
+		// Galileo
 		case "GALILEO_E5A":
-			return "Galileo E5 a"
+			return "Galileo E5 a";
 		case "GALILEO_E5B":
-			return "Galileo E5 b"
-		case "GALILEO_E6":
-			return "Galileo E6"
+			return "Galileo E5 b";
+		case "GALILEO_E5AB":
+			return "Galileo E5 a+b";
+		case "GALILEO_E6A":
+			return "Galileo E6 A";
+		case "GALILEO_E6BC":
+			return "Galileo E6 BC";
+		case "GALILEO_L1A":
+			return "Galileo L1 A";
+		case "GALILEO_L1BC":
+			return "Galileo E1 (L1 BC)";
+
+		// BeiDou
 		case "BEIDOU_B1I":
-			return "BeiDou B1 I"
+			return "BeiDou B1 I";
+		case "BEIDOU_B1Q":
+			return "BeiDou B1 Q";
 		case "BEIDOU_B1C":
-			return "BeiDou B1 C"
+			return "BeiDou B1 C";
+		case "BEIDOU_B1A":
+			return "BeiDou B1 A";
+		case "BEIDOU_B2A":
+			return "BeiDou B2 A";
+		case "BEIDOU_B2B":
+			return "BeiDou B2 B";
+		case "BEIDOU_B2AB":
+			return "BeiDou B2 a+b";
+		case "BEIDOU_B3I":
+			return "BeiDou B3 I";
+		case "BEIDOU_B3Q":
+			return "BeiDou B3 Q";
+		case "BEIDOU_B3A":
+			return "BeiDou B3 A";
 		case "BEIDOU_B2I":
-			return "BeiDou B2 I"
-		case "BEIDOU_B2A": 
-			return "BeiDou B2 A"
-		case "BEIDOU_B2B": 
-			return "BeiDou B2 B"
-		case "BEIDOU_B3I": 
-			return "BeiDou B3 I"
+			return "BeiDou B2 I";
+		case "BEIDOU_B2Q":
+			return "BeiDou B2 Q";
+
+		// QZSS
 		case "QZSS_L1CA":
-			return "QZSS L1 C/A"
+			return "QZSS L1 C/A";
+		case "QZSS_L1CD":
+			return "QZSS L1C (D)";
+		case "QZSS_L1CP":
+			return "QZSS L1C (P)";
 		case "QZSS_L1S":
-			return "QZSS L1 S"
+			return "QZSS L1 S";
 		case "QZSS_L2CM":
-			return "QZSS L2 CM"
+			return "QZSS L2 CM";
 		case "QZSS_L2CL":
-			return "QZSS L2 CL"
+			return "QZSS L2 CL";
 		case "QZSS_L5I":
-			return "QZSS L5 I"
+			return "QZSS L5 I";
 		case "QZSS_L5Q":
-			return "QZSS L5 Q"
+			return "QZSS L5 Q";
+		case "QZSS_L6D":
+			return "QZSS L6 D";
+		case "QZSS_L6E":
+			return "QZSS L6 E";
+
+		// GLONASS
 		case "GLONASS_L1OF":
-			return "GLONASS L1 OF"
+			return "GLONASS L1 OF";
+		case "GLONASS_G1P":
+			return "GLONASS G1 P";
 		case "GLONASS_L2OF":
-			return "GLONASS L2 OF"
-		case "NAVIC_L5A":
-			return "NaviC L5A"
+			return "GLONASS L2 OF";
+		case "GLONASS_G2P":
+			return "GLONASS G2 P";
+
+		// NavIC
+		case "NAVIC_L5SPS":
+			return "NavIC L5 SPS";
+		case "NAVIC_SSPS":
+			return "NavIC S SPS";
+		case "NAVIC_L5RS":
+			return "NavIC L5 RS";
+		case "NAVIC_SRS":
+			return "NavIC S RS";
+		case "NAVIC_L1SPS":
+			return "NavIC L1 SPS";
+
 		default:
-			return "???"
+			return "???";
 		}
 	}
 

@@ -34,6 +34,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"log"
 	"maps"
@@ -121,77 +122,138 @@ type SignalId int
 
 const (
 	SIGNALID_UNKNOWN SignalId = iota
-	GPS_L1CA
-	GPS_L2CL
-	GPS_L2CM
-	GPS_L5I
-	GPS_L5Q
+
+	GPS_L1CA // 1: L1 C/A
+	GPS_L1PY // 2: L1 P(Y)
+	GPS_L1M  // 3: L1 M
+	GPS_L2PY // 4: L2 P(Y)
+	GPS_L2CM // 5: L2C-M
+	GPS_L2CL // 6: L2C-L
+	GPS_L5I  // 7: L5-I
+	GPS_L5Q  // 8: L5-Q
 
 	SBAS_L1CA
 
-	GALILEO_E1
-	GALILEO_E5A
-	GALILEO_E5B
-	GALILEO_E6
+	GALILEO_E5A  // 1: E5a
+	GALILEO_E5B  // 2: E5b
+	GALILEO_E5AB // 3: E5 a+b
+	GALILEO_E6A  // 4: E6-A
+	GALILEO_E6BC // 5: E6-BC
+	GALILEO_L1A  // 6: L1-A
+	GALILEO_L1BC // 7: L1-BC (E1)
 
-	BEIDOU_B1I
-	BEIDOU_B1C
-	BEIDOU_B2I
-	BEIDOU_B2A
-	BEIDOU_B2B
-	BEIDOU_B3I
+	BEIDOU_B1I  // 1: B1I
+	BEIDOU_B1Q  // 2: B1Q
+	BEIDOU_B1C  // 3: B1C
+	BEIDOU_B1A  // 4: B1A
+	BEIDOU_B2A  // 5: B2-a
+	BEIDOU_B2B  // 6: B2-b
+	BEIDOU_B2AB // 7: B2 a+b
+	BEIDOU_B3I  // 8: B3I
+	BEIDOU_B3Q  // 9: B3Q
+	BEIDOU_B3A  // A: B3A
+	BEIDOU_B2I  // B: B2I
+	BEIDOU_B2Q  // C: B2Q
 
-	QZSS_L1CA
-	QZSS_L1S
-	QZSS_L2CM
-	QZSS_L2CL
-	QZSS_L5I
-	QZSS_L5Q
+	QZSS_L1CA // 1: L1 C/A
+	QZSS_L1CD // 2: L1C (D)
+	QZSS_L1CP // 3: L1C (P)
+	QZSS_L1S  // 4: L1S
+	QZSS_L2CM // 5: L2C-M
+	QZSS_L2CL // 6: L2C-L
+	QZSS_L5I  // 7: L5-I
+	QZSS_L5Q  // 8: L5-Q
+	QZSS_L6D  // 9: L6D
+	QZSS_L6E  // A: L6E
 
-	GLONASS_L1OF
-	GLONASS_L2OF
+	GLONASS_L1OF // 1: G1 C/A (L1OF)
+	GLONASS_G1P  // 2: G1 P
+	GLONASS_L2OF // 3: G2 C/A (L2OF)
+	GLONASS_G2P  // 4: G2 P
 
-	NAVIC_L5A
+	NAVIC_L5SPS // 1: L5-SPS
+	NAVIC_SSPS  // 2: S-SPS
+	NAVIC_L5RS  // 3: L5-RS
+	NAVIC_SRS   // 4: S-RS
+	NAVIC_L1SPS // 5: L1-SPS
 )
 
 func (signalId SignalId) String() string {
 	switch signalId {
 	case SIGNALID_UNKNOWN:
 		return "---"
+
+	// GPS
 	case GPS_L1CA:
 		return "GPS L1 C/A"
-	case GPS_L2CL:
-		return "GPS L2 CL"
+	case GPS_L1PY:
+		return "GPS L1 P(Y)"
+	case GPS_L1M:
+		return "GPS L1 M"
+	case GPS_L2PY:
+		return "GPS L2 P(Y)"
 	case GPS_L2CM:
 		return "GPS L2 CM"
+	case GPS_L2CL:
+		return "GPS L2 CL"
 	case GPS_L5I:
 		return "GPS L5 I"
 	case GPS_L5Q:
 		return "GPS L5 Q"
+
+	// SBAS
 	case SBAS_L1CA:
 		return "SBAS L1 C/A"
-	case GALILEO_E1:
-		return "Galileo E1"
+
+	// Galileo
 	case GALILEO_E5A:
 		return "Galileo E5 a"
 	case GALILEO_E5B:
 		return "Galileo E5 b"
-	case GALILEO_E6:
-		return "Galileo E6"
-	case BEIDOU_B1C:
-		return "BeiDou B1 C"
+	case GALILEO_E5AB:
+		return "Galileo E5 a+b"
+	case GALILEO_E6A:
+		return "Galileo E6 A"
+	case GALILEO_E6BC:
+		return "Galileo E6 BC"
+	case GALILEO_L1A:
+		return "Galileo L1 A"
+	case GALILEO_L1BC:
+		return "Galileo E1 (L1 BC)"
+
+	// BeiDou
 	case BEIDOU_B1I:
 		return "BeiDou B1 I"
-	case BEIDOU_B2I:
-		return "BeiDou B2 I"
+	case BEIDOU_B1Q:
+		return "BeiDou B1 Q"
+	case BEIDOU_B1C:
+		return "BeiDou B1 C"
+	case BEIDOU_B1A:
+		return "BeiDou B1 A"
 	case BEIDOU_B2A:
 		return "BeiDou B2 A"
 	case BEIDOU_B2B:
 		return "BeiDou B2 B"
+	case BEIDOU_B2AB:
+		return "BeiDou B2 a+b"
 	case BEIDOU_B3I:
 		return "BeiDou B3 I"
+	case BEIDOU_B3Q:
+		return "BeiDou B3 Q"
+	case BEIDOU_B3A:
+		return "BeiDou B3 A"
+	case BEIDOU_B2I:
+		return "BeiDou B2 I"
+	case BEIDOU_B2Q:
+		return "BeiDou B2 Q"
+
+	// QZSS
 	case QZSS_L1CA:
 		return "QZSS L1 C/A"
+	case QZSS_L1CD:
+		return "QZSS L1C (D)"
+	case QZSS_L1CP:
+		return "QZSS L1C (P)"
 	case QZSS_L1S:
 		return "QZSS L1 S"
 	case QZSS_L2CM:
@@ -202,12 +264,33 @@ func (signalId SignalId) String() string {
 		return "QZSS L5 I"
 	case QZSS_L5Q:
 		return "QZSS L5 Q"
+	case QZSS_L6D:
+		return "QZSS L6 D"
+	case QZSS_L6E:
+		return "QZSS L6 E"
+
+	// GLONASS
 	case GLONASS_L1OF:
 		return "GLONASS L1 OF"
+	case GLONASS_G1P:
+		return "GLONASS G1 P"
 	case GLONASS_L2OF:
 		return "GLONASS L2 OF"
-	case NAVIC_L5A:
-		return "NaviC L5A"
+	case GLONASS_G2P:
+		return "GLONASS G2 P"
+
+	// NavIC
+	case NAVIC_L5SPS:
+		return "NavIC L5 SPS"
+	case NAVIC_SSPS:
+		return "NavIC S SPS"
+	case NAVIC_L5RS:
+		return "NavIC L5 RS"
+	case NAVIC_SRS:
+		return "NavIC S RS"
+	case NAVIC_L1SPS:
+		return "NavIC L1 SPS"
+
 	default:
 		return "???"
 	}
@@ -218,40 +301,78 @@ func (signalId SignalId) MarshalText() (text []byte, err error) {
 	switch signalId {
 	case SIGNALID_UNKNOWN:
 		return []byte("UNKNOWN"), nil
+
+	// GPS
 	case GPS_L1CA:
 		return []byte("GPS_L1CA"), nil
-	case GPS_L2CL:
-		return []byte("GPS_L2CL"), nil
+	case GPS_L1PY:
+		return []byte("GPS_L1PY"), nil
+	case GPS_L1M:
+		return []byte("GPS_L1M"), nil
+	case GPS_L2PY:
+		return []byte("GPS_L2PY"), nil
 	case GPS_L2CM:
 		return []byte("GPS_L2CM"), nil
+	case GPS_L2CL:
+		return []byte("GPS_L2CL"), nil
 	case GPS_L5I:
 		return []byte("GPS_L5I"), nil
 	case GPS_L5Q:
 		return []byte("GPS_L5Q"), nil
+
+	// SBAS
 	case SBAS_L1CA:
 		return []byte("SBAS_L1CA"), nil
-	case GALILEO_E1:
-		return []byte("GALILEO_E1"), nil
+
+	// Galileo
 	case GALILEO_E5A:
 		return []byte("GALILEO_E5A"), nil
-	case GALILEO_E6:
-		return []byte("GALILEO_E6"), nil
 	case GALILEO_E5B:
 		return []byte("GALILEO_E5B"), nil
+	case GALILEO_E5AB:
+		return []byte("GALILEO_E5AB"), nil
+	case GALILEO_E6A:
+		return []byte("GALILEO_E6A"), nil
+	case GALILEO_E6BC:
+		return []byte("GALILEO_E6BC"), nil
+	case GALILEO_L1A:
+		return []byte("GALILEO_L1A"), nil
+	case GALILEO_L1BC:
+		return []byte("GALILEO_L1BC"), nil
+
+	// BeiDou
 	case BEIDOU_B1I:
 		return []byte("BEIDOU_B1I"), nil
+	case BEIDOU_B1Q:
+		return []byte("BEIDOU_B1Q"), nil
 	case BEIDOU_B1C:
 		return []byte("BEIDOU_B1C"), nil
-	case BEIDOU_B2I:
-		return []byte("BEIDOU_B2I"), nil
+	case BEIDOU_B1A:
+		return []byte("BEIDOU_B1A"), nil
 	case BEIDOU_B2A:
 		return []byte("BEIDOU_B2A"), nil
 	case BEIDOU_B2B:
 		return []byte("BEIDOU_B2B"), nil
+	case BEIDOU_B2AB:
+		return []byte("BEIDOU_B2AB"), nil
 	case BEIDOU_B3I:
 		return []byte("BEIDOU_B3I"), nil
+	case BEIDOU_B3Q:
+		return []byte("BEIDOU_B3Q"), nil
+	case BEIDOU_B3A:
+		return []byte("BEIDOU_B3A"), nil
+	case BEIDOU_B2I:
+		return []byte("BEIDOU_B2I"), nil
+	case BEIDOU_B2Q:
+		return []byte("BEIDOU_B2Q"), nil
+
+	// QZSS
 	case QZSS_L1CA:
 		return []byte("QZSS_L1CA"), nil
+	case QZSS_L1CD:
+		return []byte("QZSS_L1CD"), nil
+	case QZSS_L1CP:
+		return []byte("QZSS_L1CP"), nil
 	case QZSS_L1S:
 		return []byte("QZSS_L1S"), nil
 	case QZSS_L2CM:
@@ -262,12 +383,33 @@ func (signalId SignalId) MarshalText() (text []byte, err error) {
 		return []byte("QZSS_L5I"), nil
 	case QZSS_L5Q:
 		return []byte("QZSS_L5Q"), nil
+	case QZSS_L6D:
+		return []byte("QZSS_L6D"), nil
+	case QZSS_L6E:
+		return []byte("QZSS_L6E"), nil
+
+	// GLONASS
 	case GLONASS_L1OF:
 		return []byte("GLONASS_L1OF"), nil
+	case GLONASS_G1P:
+		return []byte("GLONASS_G1P"), nil
 	case GLONASS_L2OF:
 		return []byte("GLONASS_L2OF"), nil
-	case NAVIC_L5A:
-		return []byte("NAVIC_L5A"), nil
+	case GLONASS_G2P:
+		return []byte("GLONASS_G2P"), nil
+
+	// NavIC
+	case NAVIC_L5SPS:
+		return []byte("NAVIC_L5SPS"), nil
+	case NAVIC_SSPS:
+		return []byte("NAVIC_SSPS"), nil
+	case NAVIC_L5RS:
+		return []byte("NAVIC_L5RS"), nil
+	case NAVIC_SRS:
+		return []byte("NAVIC_SRS"), nil
+	case NAVIC_L1SPS:
+		return []byte("NAVIC_L1SPS"), nil
+
 	default:
 		return fmt.Appendf(nil, "SIGNALID_%d", signalId), nil
 	}
@@ -279,40 +421,78 @@ func (signalId *SignalId) UnmarshalText(text []byte) error {
 	switch str {
 	case "UNKNOWN":
 		*signalId = SIGNALID_UNKNOWN
+
+	// GPS
 	case "GPS_L1CA":
 		*signalId = GPS_L1CA
-	case "GPS_L2CL":
-		*signalId = GPS_L2CL
+	case "GPS_L1PY":
+		*signalId = GPS_L1PY
+	case "GPS_L1M":
+		*signalId = GPS_L1M
+	case "GPS_L2PY":
+		*signalId = GPS_L2PY
 	case "GPS_L2CM":
 		*signalId = GPS_L2CM
+	case "GPS_L2CL":
+		*signalId = GPS_L2CL
 	case "GPS_L5I":
 		*signalId = GPS_L5I
 	case "GPS_L5Q":
 		*signalId = GPS_L5Q
+
+	// SBAS
 	case "SBAS_L1CA":
 		*signalId = SBAS_L1CA
-	case "GALILEO_E1":
-		*signalId = GALILEO_E1
+
+	// Galileo
 	case "GALILEO_E5A":
 		*signalId = GALILEO_E5A
 	case "GALILEO_E5B":
 		*signalId = GALILEO_E5B
-	case "GALILEO_E6":
-		*signalId = GALILEO_E6
+	case "GALILEO_E5AB":
+		*signalId = GALILEO_E5AB
+	case "GALILEO_E6A":
+		*signalId = GALILEO_E6A
+	case "GALILEO_E6BC":
+		*signalId = GALILEO_E6BC
+	case "GALILEO_L1A":
+		*signalId = GALILEO_L1A
+	case "GALILEO_L1BC":
+		*signalId = GALILEO_L1BC
+
+	// BeiDou
 	case "BEIDOU_B1I":
 		*signalId = BEIDOU_B1I
+	case "BEIDOU_B1Q":
+		*signalId = BEIDOU_B1Q
 	case "BEIDOU_B1C":
 		*signalId = BEIDOU_B1C
-	case "BEIDOU_B2I":
-		*signalId = BEIDOU_B2I
+	case "BEIDOU_B1A":
+		*signalId = BEIDOU_B1A
 	case "BEIDOU_B2A":
 		*signalId = BEIDOU_B2A
 	case "BEIDOU_B2B":
 		*signalId = BEIDOU_B2B
+	case "BEIDOU_B2AB":
+		*signalId = BEIDOU_B2AB
 	case "BEIDOU_B3I":
 		*signalId = BEIDOU_B3I
+	case "BEIDOU_B3Q":
+		*signalId = BEIDOU_B3Q
+	case "BEIDOU_B3A":
+		*signalId = BEIDOU_B3A
+	case "BEIDOU_B2I":
+		*signalId = BEIDOU_B2I
+	case "BEIDOU_B2Q":
+		*signalId = BEIDOU_B2Q
+
+	// QZSS
 	case "QZSS_L1CA":
 		*signalId = QZSS_L1CA
+	case "QZSS_L1CD":
+		*signalId = QZSS_L1CD
+	case "QZSS_L1CP":
+		*signalId = QZSS_L1CP
 	case "QZSS_L1S":
 		*signalId = QZSS_L1S
 	case "QZSS_L2CM":
@@ -323,12 +503,33 @@ func (signalId *SignalId) UnmarshalText(text []byte) error {
 		*signalId = QZSS_L5I
 	case "QZSS_L5Q":
 		*signalId = QZSS_L5Q
+	case "QZSS_L6D":
+		*signalId = QZSS_L6D
+	case "QZSS_L6E":
+		*signalId = QZSS_L6E
+
+	// GLONASS
 	case "GLONASS_L1OF":
 		*signalId = GLONASS_L1OF
+	case "GLONASS_G1P":
+		*signalId = GLONASS_G1P
 	case "GLONASS_L2OF":
 		*signalId = GLONASS_L2OF
-	case "NAVIC_L5A":
-		*signalId = NAVIC_L5A
+	case "GLONASS_G2P":
+		*signalId = GLONASS_G2P
+
+	// NavIC
+	case "NAVIC_L5SPS":
+		*signalId = NAVIC_L5SPS
+	case "NAVIC_SSPS":
+		*signalId = NAVIC_SSPS
+	case "NAVIC_L5RS":
+		*signalId = NAVIC_L5RS
+	case "NAVIC_SRS":
+		*signalId = NAVIC_SRS
+	case "NAVIC_L1SPS":
+		*signalId = NAVIC_L1SPS
+
 	default:
 		// Versuchen, den nummerischen Fallback ("SIGNALID_X") zu parsen
 		var id int
@@ -389,7 +590,7 @@ type GSV struct {
 
 func GetSignalId(signalId int, gpsNetwork GPSNetwork) SignalId {
 	switch signalId {
-	case 1:
+	case 1: // 0x1
 		switch gpsNetwork {
 		case NetworkGPS:
 			return GPS_L1CA
@@ -404,53 +605,89 @@ func GetSignalId(signalId int, gpsNetwork GPSNetwork) SignalId {
 		case NetworkGLONASS:
 			return GLONASS_L1OF
 		case NetworkNaviC:
-			return NAVIC_L5A
+			return NAVIC_L5SPS
 		}
-	case 2:
+	case 2: // 0x2
 		switch gpsNetwork {
+		case NetworkGPS:
+			return GPS_L1PY
 		case NetworkGalileo:
 			return GALILEO_E5B
-		}
-	case 3:
-		switch gpsNetwork {
+		case NetworkBeiDou:
+			return BEIDOU_B1Q
+		case NetworkQZSS:
+			return QZSS_L1CD
 		case NetworkGLONASS:
-			return GLONASS_L2OF
+			return GLONASS_G1P
+		case NetworkNaviC:
+			return NAVIC_SSPS
+		}
+	case 3: // 0x3
+		switch gpsNetwork {
+		case NetworkGPS:
+			return GPS_L1M
+		case NetworkGalileo:
+			return GALILEO_E5AB
 		case NetworkBeiDou:
 			return BEIDOU_B1C
+		case NetworkQZSS:
+			return QZSS_L1CP
+		case NetworkGLONASS:
+			return GLONASS_L2OF
+		case NetworkNaviC:
+			return NAVIC_L5RS
 		}
-	case 4:
+	case 4: // 0x4
 		switch gpsNetwork {
+		case NetworkGPS:
+			return GPS_L2PY
+		case NetworkGalileo:
+			return GALILEO_E6A
+		case NetworkBeiDou:
+			return BEIDOU_B1A
 		case NetworkQZSS:
 			return QZSS_L1S
+		case NetworkGLONASS:
+			return GLONASS_G2P
+		case NetworkNaviC:
+			return NAVIC_SRS
 		}
-	case 5:
+	case 5: // 0x5
 		switch gpsNetwork {
 		case NetworkGPS:
 			return GPS_L2CM
+		case NetworkGalileo:
+			return GALILEO_E6BC
 		case NetworkBeiDou:
 			return BEIDOU_B2A
 		case NetworkQZSS:
 			return QZSS_L2CM
-		case NetworkGalileo:
-			return GALILEO_E6
+		case NetworkNaviC:
+			return NAVIC_L1SPS
 		}
-	case 6:
+	case 6: // 0x6
 		switch gpsNetwork {
 		case NetworkGPS:
 			return GPS_L2CL
+		case NetworkGalileo:
+			return GALILEO_L1A
+		case NetworkBeiDou:
+			return BEIDOU_B2B
 		case NetworkQZSS:
 			return QZSS_L2CL
 		}
-	case 7:
+	case 7: // 0x7
 		switch gpsNetwork {
 		case NetworkGPS:
 			return GPS_L5I
 		case NetworkGalileo:
-			return GALILEO_E1
+			return GALILEO_L1BC
+		case NetworkBeiDou:
+			return BEIDOU_B2AB
 		case NetworkQZSS:
 			return QZSS_L5I
 		}
-	case 8:
+	case 8: // 0x8
 		switch gpsNetwork {
 		case NetworkGPS:
 			return GPS_L5Q
@@ -459,12 +696,29 @@ func GetSignalId(signalId int, gpsNetwork GPSNetwork) SignalId {
 		case NetworkQZSS:
 			return QZSS_L5Q
 		}
-	case 11:
+	case 9: // 0x9
+		switch gpsNetwork {
+		case NetworkBeiDou:
+			return BEIDOU_B3Q
+		case NetworkQZSS:
+			return QZSS_L6D
+		}
+	case 10: // 0xA
+		switch gpsNetwork {
+		case NetworkBeiDou:
+			return BEIDOU_B3A
+		case NetworkQZSS:
+			return QZSS_L6E
+		}
+	case 11: // 0xB
 		switch gpsNetwork {
 		case NetworkBeiDou:
 			return BEIDOU_B2I
-		case NetworkQZSS:
-			return QZSS_L5Q
+		}
+	case 12: // 0xC
+		switch gpsNetwork {
+		case NetworkBeiDou:
+			return BEIDOU_B2Q
 		}
 	}
 	return SIGNALID_UNKNOWN
@@ -499,14 +753,16 @@ func getGpsNetworkFromSatId(id int) GPSNetwork {
 	return NetworkUnknown
 }
 
-// Seite 17 der Interface spec
 func getNetwork(talkerId string, satId, systemId int) GPSNetwork {
 	switch talkerId {
 	case "GP":
+		if (satId >= 33 && satId <= 64) || (satId >= 152 && satId <= 158) {
+			return NetworkSBAS
+		}
 		return NetworkGPS
 	case "GL":
 		return NetworkGLONASS
-	case "GB":
+	case "GB", "BD":
 		return NetworkBeiDou
 	case "GA":
 		return NetworkGalileo
@@ -927,6 +1183,9 @@ type Gps struct {
 
 	// Quectel
 	qtmVersion *QTMVersion
+
+	// Unicore
+	unicoreVersion *UnicoreVersion
 }
 
 func (gps *Gps) GetUbxVersion() *UBXVer {
@@ -935,6 +1194,10 @@ func (gps *Gps) GetUbxVersion() *UBXVer {
 
 func (gps *Gps) GetQtmVersion() *QTMVersion {
 	return gps.qtmVersion
+}
+
+func (gps *Gps) GetUnicoreVersion() *UnicoreVersion {
+	return gps.unicoreVersion
 }
 
 func NewGps(reader io.Reader, writer io.Writer, flushCallBack func()) (*Gps, error) {
@@ -2250,6 +2513,125 @@ func (gps *Gps) qtmSendCfg() {
 
 // END
 
+// BEGIN - Unicore
+type UnicoreModel int
+
+const (
+	UNIC_UNKNOWN UnicoreModel = iota
+	UNIC_980
+)
+
+func (model UnicoreModel) MarshalText() (text []byte, err error) {
+	switch model {
+	case UNIC_UNKNOWN:
+		return []byte("UNKNOWN"), nil
+	case UNIC_980:
+		return []byte("UM980"), nil
+	default:
+		return fmt.Appendf(nil, "%d", model), nil
+	}
+}
+
+type UnicoreVersion struct {
+	Model        UnicoreModel `json:"model"`
+	Firmware     string       `json:"fw"`
+	FirmwareDate time.Time    `json:"fw_dt"`
+}
+
+func (v *UnicoreVersion) Print() {
+	log.Printf("Unicore version:")
+	log.Printf("  Model: %v", v.Model)
+	log.Printf("  Firmware    : %s", v.Firmware)
+	log.Printf("  FirmwareDate: %v", v.FirmwareDate)
+}
+
+func (gps *Gps) unicoreParseVersion(sArray []string) (*UnicoreVersion, error) {
+	if len(sArray) < 15 {
+		return nil, fmt.Errorf("unicore VERSIONA: expected at least 10 fields, got %d", len(sArray))
+	}
+
+	model := UNIC_UNKNOWN
+	sArray2 := strings.Split(sArray[9], ";")
+	if len(sArray2) < 2 {
+		return nil, fmt.Errorf("no version")
+	}
+	switch sArray2[1] {
+	case "UM980":
+		model = UNIC_980
+	}
+	var dt time.Time
+	sArray2 = strings.Split(sArray[14], "*")
+	if len(sArray2) >= 2 {
+		t, err := time.Parse("2006/01/02", sArray2[0])
+		if err == nil {
+			dt = t
+		}
+	}
+
+	v := &UnicoreVersion{
+		Model:        model,
+		Firmware:     sArray[10],
+		FirmwareDate: dt,
+	}
+	return v, nil
+}
+
+func (gps *Gps) unicoreVerifyCRC(line string) error {
+	line = strings.TrimSpace(line)
+
+	line = strings.TrimPrefix(line, "#")
+	line = strings.TrimPrefix(line, "$")
+	parts := strings.Split(line, "*")
+	if len(parts) != 2 {
+		return fmt.Errorf("no '*' found")
+	}
+
+	payload := parts[0]
+	expectedHex := parts[1]
+
+	expectedCRC, err := strconv.ParseUint(expectedHex, 16, 32)
+	if err != nil {
+		return fmt.Errorf("invalid CRC-format: %w", err)
+	}
+
+	var actualCRC uint32 = 0 // Unicore startet bei 0 (nicht 0xFFFFFFFF!)
+	for i := 0; i < len(payload); i++ {
+		actualCRC = crc32.IEEETable[(actualCRC^uint32(payload[i]))&0xff] ^ (actualCRC >> 8)
+	}
+	if actualCRC != uint32(expectedCRC) {
+		return fmt.Errorf("invalid CRC")
+	}
+	return nil
+}
+
+func (gps *Gps) unicoreSendMsg(msg string) error {
+	if gps.unicoreVersion == nil {
+		return fmt.Errorf("no unicore device")
+	}
+	if !strings.HasSuffix(msg, "\r\n") {
+		msg = msg + "\r\n"
+	}
+	_, err := gps.writer.Write([]byte(msg))
+	return err
+}
+
+func (gps *Gps) unicoreSendCfg() {
+	if gps.unicoreVersion == nil {
+		return
+	}
+	/*
+		gps.unicoreSendMsg("CONFIG SIGNALGROUP 2")
+		time.Sleep(2 * time.Second)
+	*/
+	gps.unicoreSendMsg("CONFIG NMEA0183 V411")
+	gps.unicoreSendMsg("GPVTG 1") // gibt $GNVTG aus
+	// gps.unicoreSendMsg("GPGLL 1") // gibt $GNGLL aus
+	gps.unicoreSendMsg("CONFIG")
+	gps.unicoreSendMsg("UNILOGLIST")
+}
+
+// END
+
 func (gps *Gps) doSatMapCleanup() {
 	for {
 		time.Sleep(CLEAMUP_INTERVAL * time.Second)
@@ -2299,16 +2681,6 @@ func (gps *Gps) Start(notify chan<- any) {
 	var b byte
 	var err error
 	locked := false
-	/*
-		gps.sendNmeaCmd("$PQTMGNSSSTOP")
-		time.Sleep(1 * time.Second)
-		gps.sendNmeaCmd("$PQTMCFGPROT,W,1,2,1,1")
-		time.Sleep(1 * time.Second)
-		gps.sendNmeaCmd("$PQTMSAVEPAR")
-		time.Sleep(1 * time.Second)
-		gps.sendNmeaCmd("$PQTMSRR")
-		time.Sleep(1 * time.Second)
-	*/
 	for {
 		b, err = reader.ReadByte()
 		if err != nil {
@@ -2317,6 +2689,31 @@ func (gps *Gps) Start(notify chan<- any) {
 			return
 		}
 		switch b {
+		case '#':
+			// Unicore stuff
+			line, err := reader.ReadString('\n')
+			if err != nil {
+				log.Printf("ReadString failed %s", err)
+				gps.SendNotify(err)
+				return
+			}
+			err = gps.unicoreVerifyCRC(line)
+			if err != nil {
+				continue
+			}
+
+			log.Printf("Unicore response %s", line)
+			sArray := strings.Split(line, ",")
+			if len(sArray) > 2 {
+				switch sArray[0] {
+				case "VERSION":
+					v, err := gps.unicoreParseVersion(sArray)
+					if err != nil {
+						continue
+					}
+					gps.unicoreVersion = v
+				}
+			}
 		case '$':
 			line, err := reader.ReadString('\n')
 			if err != nil {
@@ -2324,33 +2721,53 @@ func (gps *Gps) Start(notify chan<- any) {
 				gps.SendNotify(err)
 				return
 			}
-			line = "$" + line
-			gps.parseNmea(line)
-			if !locked {
-				locked = true
-				gps.GpsSumData.IsReady.Store(true)
+			switch {
+			case strings.HasPrefix(line, "command"):
+				// Unicore response
+				log.Printf("Unicore response %s", line)
+				continue
+			case strings.HasPrefix(line, "CONFIG"):
+				log.Printf("Unicore config %s", line)
+				continue
+			default:
+				line = "$" + line
+				gps.parseNmea(line)
+				if !locked {
+					locked = true
+					gps.GpsSumData.IsReady.Store(true)
 
-				// UBX
-				err := gps.SendUBXVerRequest()
-				if err != nil {
-					log.Printf("Send UBX version request failed %s", err)
-					gps.SendNotify(err)
-					return
-				}
-				// Quectel (LC29H, LC79H, LC76G, LC86G und LG580P)
-				_, err = gps.writer.Write([]byte(gps.buildNmeaCmd("$PQTMVERNO")))
-				if err != nil {
-					log.Printf("Send Quectel version request failed %s", err)
-					gps.SendNotify(err)
-				}
-			} else if first {
-				if gps.qtmVersion != nil {
-					gps.qtmSendCfg()
-					first = false
-				}
-				if gps.ubxVersion != nil {
-					gps.sendUBXCfg()
-					first = false
+					// UBX
+					err := gps.SendUBXVerRequest()
+					if err != nil {
+						log.Printf("Send UBX version request failed %s", err)
+						gps.SendNotify(err)
+						return
+					}
+					// Quectel (LC29H, LC79H, LC76G, LC86G und LG580P)
+					_, err = gps.writer.Write([]byte(gps.buildNmeaCmd("$PQTMVERNO")))
+					if err != nil {
+						log.Printf("Send Quectel version request failed %s", err)
+						gps.SendNotify(err)
+					}
+					// Unicore
+					_, err = gps.writer.Write([]byte("VERSION\r\n"))
+					if err != nil {
+						log.Printf("Send Unicore version request failed %s", err)
+						gps.SendNotify(err)
+					}
+				} else if first {
+					if gps.qtmVersion != nil {
+						gps.qtmSendCfg()
+						first = false
+					}
+					if gps.ubxVersion != nil {
+						gps.sendUBXCfg()
+						first = false
+					}
+					if gps.unicoreVersion != nil {
+						gps.unicoreSendCfg()
+						first = false
+					}
 				}
 			}
 
@@ -2427,8 +2844,15 @@ func (gps *Gps) Start(notify chan<- any) {
 					}
 				}
 			}
+		case '<':
+			line, err := reader.ReadString('\n')
+			if err != nil {
+				continue
+			}
+			log.Printf("Unicore<: %s", line)
+
 		default:
-			// log.Printf("Read %c", b)
+			//			log.Printf("Read %c", b)
 		}
 
 	}
