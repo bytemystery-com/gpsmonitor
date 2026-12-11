@@ -2636,6 +2636,7 @@ func (gps *Gps) unicoreSendCfg() {
 	*/
 	gps.unicoreSendMsg("CONFIG NMEA0183 V411")
 	gps.unicoreSendMsg("GPVTG 1") // gibt $GNVTG aus
+	gps.unicoreSendMsg("MASK 0")
 	// gps.unicoreSendMsg("MODE ROVER SURVEY") // survey mode
 	// gps.unicoreSendMsg("MODE ROVER AUTOMOITIVE") // automotive mode
 
