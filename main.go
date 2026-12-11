@@ -248,7 +248,6 @@ begin:
 		port.ResetInputBuffer()
 	})
 	g.Trace = Data.Config.GetBoolValue(cfg.SECTION_SYSTEM, cfg.KEY_SYSTEM_GPS_TRACE, cfg.DEF_GPS_TRACE)
-	g.Trace = true
 	Data.Gps = g
 
 	if err != nil {
