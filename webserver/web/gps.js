@@ -523,7 +523,7 @@ class GpsView {
 		case "GALILEO_L1A":
 			return "Galileo L1 A";
 		case "GALILEO_L1BC":
-			return "Galileo E1 (L1 BC)";
+			return "Galileo E1";
 
 		// BeiDou
 		case "BEIDOU_B1I":
@@ -582,6 +582,8 @@ class GpsView {
 			return "GLONASS L2 OF";
 		case "GLONASS_G2P":
 			return "GLONASS G2 P";
+		case "GLONASS_G3O":
+			return "GLONASS L3 OC";
 
 		// NavIC
 		case "NAVIC_L5SPS":

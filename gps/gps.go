@@ -170,6 +170,7 @@ const (
 	GLONASS_G1P  // 2: G1 P
 	GLONASS_L2OF // 3: G2 C/A (L2OF)
 	GLONASS_G2P  // 4: G2 P
+	GLONASS_G3O  // 5: G3 (L3OC)
 
 	NAVIC_L5SPS // 1: L5-SPS
 	NAVIC_SSPS  // 2: S-SPS
@@ -219,7 +220,7 @@ func (signalId SignalId) String() string {
 	case GALILEO_L1A:
 		return "Galileo L1 A"
 	case GALILEO_L1BC:
-		return "Galileo E1 (L1 BC)"
+		return "Galileo E1"
 
 	// BeiDou
 	case BEIDOU_B1I:
@@ -278,6 +279,8 @@ func (signalId SignalId) String() string {
 		return "GLONASS L2 OF"
 	case GLONASS_G2P:
 		return "GLONASS G2 P"
+	case GLONASS_G3O:
+		return "GLONASS L3 OC"
 
 	// NavIC
 	case NAVIC_L5SPS:
@@ -397,6 +400,8 @@ func (signalId SignalId) MarshalText() (text []byte, err error) {
 		return []byte("GLONASS_L2OF"), nil
 	case GLONASS_G2P:
 		return []byte("GLONASS_G2P"), nil
+	case GLONASS_G3O:
+		return []byte("GLONASS_G3O"), nil
 
 	// NavIC
 	case NAVIC_L5SPS:
@@ -517,6 +522,8 @@ func (signalId *SignalId) UnmarshalText(text []byte) error {
 		*signalId = GLONASS_L2OF
 	case "GLONASS_G2P":
 		*signalId = GLONASS_G2P
+	case "GLONASS_G3O":
+		*signalId = GLONASS_G3O
 
 	// NavIC
 	case "NAVIC_L5SPS":
@@ -658,6 +665,8 @@ func GetSignalId(signalId int, gpsNetwork GPSNetwork) SignalId {
 			return GPS_L2CM
 		case NetworkGalileo:
 			return GALILEO_E6BC
+		case NetworkGLONASS:
+			return GLONASS_G3O
 		case NetworkBeiDou:
 			return BEIDOU_B2A
 		case NetworkQZSS:
@@ -698,6 +707,8 @@ func GetSignalId(signalId int, gpsNetwork GPSNetwork) SignalId {
 		}
 	case 9: // 0x9
 		switch gpsNetwork {
+		case NetworkGPS:
+			return GPS_L1CA
 		case NetworkBeiDou:
 			return BEIDOU_B3Q
 		case NetworkQZSS:
