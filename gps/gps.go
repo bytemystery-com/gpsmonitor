@@ -73,6 +73,7 @@ const (
 	PPSFix
 	RTKFix
 	RTKFloat
+
 	Estimated
 	Manual
 	Simul
@@ -1450,7 +1451,7 @@ func (gps *Gps) getQualityFromLetter(s string) Quality {
 		return Estimated
 	case "D":
 		return DiffFix
-	case "F":
+	case "F", "P":
 		return RTKFloat
 	case "R":
 		return RTKFix
