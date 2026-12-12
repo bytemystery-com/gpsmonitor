@@ -2632,6 +2632,7 @@ func (gps *Gps) unicoreSendMsg(msg string) error {
 		msg = msg + "\r\n"
 	}
 	_, err := gps.writer.Write([]byte(msg))
+	time.Sleep(150 * time.Millisecond)
 	return err
 }
 
@@ -2647,6 +2648,9 @@ func (gps *Gps) unicoreSendCfg() {
 	gps.unicoreSendMsg("GPVTG 1") // gibt $GNVTG aus
 	gps.unicoreSendMsg("MASK 5")
 	gps.unicoreSendMsg("CONFIG PPP ENABLE AUTO")
+	gps.unicoreSendMsg("CONFIG PPP CONVERGE 30 50")
+	gps.unicoreSendMsg("MODE ROVER AUTOMOTIVE") // automotive mode
+	// gps.unicoreSendMsg("SAVECONFIG")
 
 	// gps.unicoreSendMsg("MODE ROVER SURVEY") // survey mode
 	// gps.unicoreSendMsg("MODE ROVER AUTOMOITIVE") // automotive mode

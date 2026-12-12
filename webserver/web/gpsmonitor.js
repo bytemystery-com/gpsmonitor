@@ -159,9 +159,13 @@ async function doOpenGpx(gpxBlob, filename = "track.gpx") {
 		units: "metric",
 
 		// Höhenprofil aktivieren & fehlende Höhen automatisch ergänzen
-		add_elevation: "auto",       // "no" falls deine GPX bereits gute <ele>-Werte hat
+		add_elevation: "no",       // "no" falls deine GPX bereits gute <ele>-Werte hat
 		profile_allow: "1",          // Aktiviert das Höhenprofil
 		profile_visible: "1",        // Klappt das Höhenprofil direkt beim Laden auf
+
+		trk_as_wpt: "time",             // "1" = Punkte ohne Namen, "time" = mit Zeitstempel, "num" = durchnummeriert
+		wpt_icon: "circle",          // Zeichnet saubere kleine Kreise statt großer Pins
+		wpt_scale: "0.7",  
 
 		trk_colorize: "none",
         colorize_min: "0",
