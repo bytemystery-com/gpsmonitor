@@ -79,6 +79,27 @@ const (
 	Simul
 )
 
+func (q Quality) Rank() uint8 {
+	switch q {
+	case RTKFix:
+		return 7
+	case RTKFloat:
+		return 6
+	case PPSFix: // E6-PPP ("P")
+		return 5
+	case DiffFix: // EGNOS ("D")
+		return 4
+	case NormalFix: // Single ("A")
+		return 3
+	case Estimated:
+		return 2
+	case Manual, Simul:
+		return 1
+	default: // NotFix
+		return 0
+	}
+}
+
 func (q Quality) String() string {
 	switch q {
 	case NotFix:
@@ -1099,6 +1120,10 @@ type GpsData struct {
 	CourseTrue    atomic.Uint32 // float32
 	MagVar        atomic.Uint32 // float32
 	Quality       atomic.Uint32 // Quality
+	QualityRMC    atomic.Uint32 // Quality
+	QualityVTG    atomic.Uint32 // Quality
+	QualityGGA    atomic.Uint32 // Quality
+	QualityGLL    atomic.Uint32 // Quality
 	NavMode       atomic.Uint32 // NavMode
 	NumSats       atomic.Uint32 // int
 	HDop          atomic.Uint32 // float32
@@ -1721,7 +1746,7 @@ func (gps *Gps) parseNmea(line string) {
 				gps.UpdateTimeInAtomic(gga.Time, &gps.GpsSumData.Time)
 				gps.StoreFloat64InAtomic(gga.Latitude, &gps.GpsSumData.Latitude)
 				gps.StoreFloat64InAtomic(gga.Longitude, &gps.GpsSumData.Longitude)
-				gps.StoreIntInAtomic(int(gga.Quality), &gps.GpsSumData.Quality)
+				gps.StoreIntInAtomic(int(gga.Quality), &gps.GpsSumData.QualityGGA)
 				gps.StoreIntInAtomic(gga.NumSats, &gps.GpsSumData.NumSats)
 				gps.StoreFloat32InAtomic(gga.HDop, &gps.GpsSumData.HDop)
 				gps.StoreFloat32InAtomic(gga.Altitude, &gps.GpsSumData.Altitude)
@@ -1746,7 +1771,9 @@ func (gps *Gps) parseNmea(line string) {
 				gps.StoreFloat32InAtomic(rmc.Speed, &gps.GpsSumData.Speed)
 				gps.StoreFloat32InAtomic(rmc.CourseTrue, &gps.GpsSumData.CourseTrue)
 				gps.StoreFloat32InAtomic(rmc.MagVar, &gps.GpsSumData.MagVar)
-				gps.StoreIntInAtomic(int(rmc.Quality), &gps.GpsSumData.Quality)
+				gps.StoreIntInAtomic(int(rmc.Quality), &gps.GpsSumData.QualityRMC)
+				gps.updateQuality()
+
 				gps.GpsSumData.Sentences.Add(1)
 
 				gps.SendNotify(rmc)
@@ -1761,7 +1788,8 @@ func (gps *Gps) parseNmea(line string) {
 					gps.UpdateTimeInAtomic(gll.Time, &gps.GpsSumData.Time)
 					gps.StoreFloat64InAtomic(gll.Latitude, &gps.GpsSumData.Latitude)
 					gps.StoreFloat64InAtomic(gll.Longitude, &gps.GpsSumData.Longitude)
-					gps.StoreIntInAtomic(int(gll.Quality), &gps.GpsSumData.Quality)
+					gps.StoreIntInAtomic(int(gll.Quality), &gps.GpsSumData.QualityGLL)
+					gps.updateQuality()
 				}
 				gps.GpsSumData.Sentences.Add(1)
 
@@ -1814,7 +1842,8 @@ func (gps *Gps) parseNmea(line string) {
 
 				gps.StoreFloat32InAtomic(vtg.CourseTrue, &gps.GpsSumData.CourseTrue)
 				gps.StoreFloat32InAtomic(vtg.Speed, &gps.GpsSumData.Speed)
-				gps.StoreIntInAtomic(int(vtg.Quality), &gps.GpsSumData.Quality)
+				gps.StoreIntInAtomic(int(vtg.Quality), &gps.GpsSumData.QualityVTG)
+				gps.updateQuality()
 				gps.GpsSumData.Sentences.Add(1)
 
 				gps.SendNotify(vtg)
@@ -2680,8 +2709,24 @@ func (gps *Gps) doSatMapCleanup() {
 	}
 }
 
+func (gps *Gps) updateQuality() {
+	qualities := [...]Quality{
+		Quality(gps.GpsSumData.QualityGGA.Load()),
+		Quality(gps.GpsSumData.QualityGLL.Load()),
+		Quality(gps.GpsSumData.QualityVTG.Load()),
+		Quality(gps.GpsSumData.QualityRMC.Load()),
+	}
+	best := NotFix
+	for _, q := range qualities {
+		if q.Rank() > best.Rank() {
+			best = q
+		}
+	}
+	gps.GpsSumData.Quality.Store(uint32(best))
+}
+
 /*
-LG290P: does not raect on commands on UART2
+LG290P: does not react on commands on UART2
 to chnage this it must be connected via USB anf the following sequence must be sent:
 
 1. $PQTMGNSSSTOP*09                   (GNSS-Engine anhalten)
