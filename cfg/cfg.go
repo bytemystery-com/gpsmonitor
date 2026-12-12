@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	GPS_MONITOR_VERSION = "1.9"
+	GPS_MONITOR_VERSION = "1.10"
 
 	SECTION_GENERAL             = "general"
 	KEY_GENERAL_NAME            = "Name"
@@ -62,9 +62,11 @@ const (
 	KEY_SYSTEM_RESTART_POFF_TIME = "PoweroffTime"
 	KEY_SYSTEM_GPS_TRACE         = "GpsTrace"
 
-	SECTION_DATA      = "data"
-	KEY_DATA_FOLDER   = "Folder"
-	KEY_DATA_INTERVAL = "Interval"
+	SECTION_DATA                 = "data"
+	KEY_DATA_FOLDER              = "Folder"
+	KEY_DATA_MINDISTANCE         = "MinDistance"
+	KEY_DATA_MINDISTANCE_USE_ALT = "MinDistanceUseAlt"
+	KEY_DATA_MAXTIMEDIFF         = "MaxTimeDiff"
 
 	SECTION_HARDWARE            = "hardware"
 	KEY_HARDWARE_UART_DEV       = "UartDev"
@@ -96,7 +98,9 @@ const (
 	DEF_RESTART_POFF_TIME           = 60 // sec
 	DEF_GPS_TRACE                   = false
 	DEF_DATA_FOLDER                 = "/data"
-	DEF_DATA_INTERVAL               = 5 // sec
+	DEF_DATA_MINDISTANCE            = 5 // m
+	DEF_DATA_MINDISTANCE_USE_ALT    = false
+	DEF_DATA_MAXTIMEDIFF            = 30 // sec
 )
 
 type Cfg struct {
@@ -254,7 +258,9 @@ func (c *Cfg) SetDeaultCfg() {
 	c.SetBoolValue(SECTION_SYSTEM, KEY_SYSTEM_GPS_TRACE, DEF_GPS_TRACE, "Trace GPS data sentences")
 
 	c.SetStringValue(SECTION_DATA, KEY_DATA_FOLDER, DEF_DATA_FOLDER, "Folder for data (csv files)")
-	c.SetIntValue(SECTION_DATA, KEY_DATA_INTERVAL, DEF_DATA_INTERVAL, "Interval for data write [sec]")
+	c.SetIntValue(SECTION_DATA, KEY_DATA_MINDISTANCE, DEF_DATA_MINDISTANCE, "Interval for data write [m]")
+	c.SetBoolValue(SECTION_DATA, KEY_DATA_MINDISTANCE_USE_ALT, DEF_DATA_MINDISTANCE_USE_ALT, "Include alt in min distance calculation")
+	c.SetIntValue(SECTION_DATA, KEY_DATA_MAXTIMEDIFF, DEF_DATA_MAXTIMEDIFF, "At least write a point after this time [sec]")
 
 	c.SetStringValue(SECTION_HARDWARE, KEY_HARDWARE_UART_DEV, DEF_UART_DEV, "UART device")
 	c.SetIntValue(SECTION_HARDWARE, KEY_HARDWARE_BAUD_RATE, DEF_UART_BAUD_RATE, "Baudrate (-1=auto (endless scan), 0=auto, 9600, 38400, 115200, 460800)")

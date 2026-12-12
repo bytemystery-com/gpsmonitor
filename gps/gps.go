@@ -1091,6 +1091,10 @@ type GpsData struct {
 	Latitude      atomic.Uint64 // float64
 	Longitude     atomic.Uint64 // float64
 	Altitude      atomic.Uint32 // float32
+	LastLatitude  atomic.Uint64 // float64
+	LastLongitude atomic.Uint64 // float64
+	LastAltitude  atomic.Uint32 // float32
+	LastTime      atomic.Value  // time.Time
 	Speed         atomic.Uint32 // float32
 	CourseTrue    atomic.Uint32 // float32
 	MagVar        atomic.Uint32 // float32
@@ -1152,9 +1156,13 @@ func (gps *GpsData) Print() {
 
 func (gps *GpsData) init() {
 	gps.Time.Store(time.Time{})
+	gps.LastTime.Store(time.Time{})
 	gps.Latitude.Store(math.Float64bits(math.NaN()))
 	gps.Longitude.Store(math.Float64bits(math.NaN()))
 	gps.Altitude.Store(math.Float32bits(float32(math.NaN())))
+	gps.LastLatitude.Store(math.Float64bits(math.NaN()))
+	gps.LastLongitude.Store(math.Float64bits(math.NaN()))
+	gps.LastAltitude.Store(math.Float32bits(float32(math.NaN())))
 	gps.Speed.Store(math.Float32bits(float32(math.NaN())))
 	gps.CourseTrue.Store(math.Float32bits(float32(math.NaN())))
 	gps.MagVar.Store(math.Float32bits(float32(math.NaN())))
@@ -2894,6 +2902,69 @@ func (gps *Gps) GetSattelites(used *int) []SatInfo {
 		*used = u
 	}
 	return result
+}
+
+func radians(deg float64) float64 {
+	return deg * math.Pi / 180.0
+}
+
+func (gps *Gps) dist2Last(lat1, lon1, alt1, lat2, lon2, alt2 float64, useAlt bool) float64 {
+	const R = 6371000.0 // Erdradius in Metern
+
+	if math.IsNaN(lat1) || math.IsNaN(lat2) || math.IsNaN(lon1) || math.IsNaN(lon2) {
+		return math.NaN()
+	}
+
+	if useAlt && (math.IsNaN(alt1) || math.IsNaN(alt2)) {
+		return math.NaN()
+	}
+
+	phi1 := radians(lat1)
+	phi2 := radians(lat2)
+	dPhi := radians(lat2 - lat1)
+	dLambda := radians(lon2 - lon1)
+
+	a := math.Sin(dPhi/2)*math.Sin(dPhi/2) + math.Cos(phi1)*math.Cos(phi2)*math.Sin(dLambda/2)*math.Sin(dLambda/2)
+	c := 2 * math.Atan2(math.Sqrt(a), math.Sqrt(1-a))
+	dist2D := R * c
+	if useAlt {
+		dAlt := alt2 - alt1
+		return math.Sqrt(dist2D*dist2D + dAlt*dAlt)
+	} else {
+		return dist2D
+	}
+}
+
+func (gps *Gps) IsNewPoint(minDistDiff float64, minTimeDiff time.Duration, useAlt bool) bool {
+	alt1 := math.NaN()
+	alt2 := math.NaN()
+	if useAlt {
+		alt1 = float64(math.Float32frombits(gps.GpsSumData.LastAltitude.Load()))
+		alt2 = float64(math.Float32frombits(gps.GpsSumData.Altitude.Load()))
+	}
+	lat1 := math.Float64frombits(gps.GpsSumData.LastLatitude.Load())
+	lat2 := math.Float64frombits(gps.GpsSumData.Latitude.Load())
+	lon1 := math.Float64frombits(gps.GpsSumData.LastLongitude.Load())
+	lon2 := math.Float64frombits(gps.GpsSumData.Longitude.Load())
+
+	diff := gps.dist2Last(lat1, lon1, alt1, lat2, lon2, alt2, useAlt)
+	now := time.Now()
+	lastTime, ok := gps.GpsSumData.LastTime.Load().(time.Time)
+	if !ok {
+		return false
+	}
+	if (math.IsNaN(lat1) && !math.IsNaN(lat2)) || (math.IsNaN(lon1) && !math.IsNaN(lon2)) ||
+		(!math.IsNaN(lat1) && math.IsNaN(lat2)) || (!math.IsNaN(lon1) && math.IsNaN(lon2)) ||
+		(!math.IsNaN(diff) && diff >= minDistDiff) || lastTime.IsZero() || now.Sub(lastTime) >= minTimeDiff {
+		if useAlt {
+			gps.GpsSumData.LastAltitude.Store(math.Float32bits(float32(alt2)))
+		}
+		gps.GpsSumData.LastLatitude.Store(math.Float64bits(lat2))
+		gps.GpsSumData.LastLongitude.Store(math.Float64bits(lon2))
+		gps.GpsSumData.LastTime.Store(now)
+		return true
+	}
+	return false
 }
 
 // PrintGoogleMapsLink gibt den klickbaren URL-Link in der Konsole aus

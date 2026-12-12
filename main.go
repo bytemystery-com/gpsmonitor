@@ -316,45 +316,53 @@ begin:
 
 func doSd() {
 	for !raspi.RebbotRequested.Load() {
-		used := 0
-		sats := Data.Gps.GetSattelites(&used)
-		total := len(sats)
-		sdEntry := sd.SdDataEntry{
-			Longitude:    getFloat64ForJsonFromAtomic(&Data.Gps.GpsSumData.Longitude),
-			Latitude:     getFloat64ForJsonFromAtomic(&Data.Gps.GpsSumData.Latitude),
-			Altitude:     getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.Altitude),
-			Speed:        getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.Speed),
-			Course:       getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.CourseTrue),
-			MagVar:       getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.MagVar),
-			Mode:         getIntForJsonFromAtomic(&Data.Gps.GpsSumData.NavMode),
-			Quality:      getIntForJsonFromAtomic(&Data.Gps.GpsSumData.Quality),
-			NumUsedSats:  &used,
-			NumTotalSats: &total,
-			StdLongitude: getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdLongitude),
-			StdLatitude:  getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdLatitude),
-			StdAltitude:  getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdAltitude),
-			HDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.HDop),
-			VDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.VDop),
-			PDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.PDop),
-			DateTime:     getTimeForJsonFromAtomic(&Data.Gps.GpsSumData.Time),
-			Errors:       getUintForJsonFromAtomic(&Data.Gps.GpsSumData.Errors),
-		}
-		ubloxVer := Data.Gps.GetUbxVersion()
-		if ubloxVer != nil {
-			b, err := ubloxVer.Model.MarshalText()
-			if err == nil {
-				sdEntry.Model = string(b)
+		if Data.Gps.IsNewPoint(float64(Data.Config.GetIntValue(cfg.SECTION_DATA, cfg.KEY_DATA_MINDISTANCE, cfg.DEF_DATA_MINDISTANCE)),
+			time.Duration(Data.Config.GetIntValue(cfg.SECTION_DATA, cfg.KEY_DATA_MAXTIMEDIFF, cfg.DEF_DATA_MAXTIMEDIFF)*int(time.Second)),
+			Data.Config.GetBoolValue(cfg.SECTION_DATA, cfg.KEY_DATA_MINDISTANCE_USE_ALT, cfg.DEF_DATA_MINDISTANCE_USE_ALT)) {
+			used := 0
+			sats := Data.Gps.GetSattelites(&used)
+			total := len(sats)
+			sdEntry := sd.SdDataEntry{
+				Longitude:    getFloat64ForJsonFromAtomic(&Data.Gps.GpsSumData.Longitude),
+				Latitude:     getFloat64ForJsonFromAtomic(&Data.Gps.GpsSumData.Latitude),
+				Altitude:     getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.Altitude),
+				Speed:        getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.Speed),
+				Course:       getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.CourseTrue),
+				MagVar:       getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.MagVar),
+				Mode:         getIntForJsonFromAtomic(&Data.Gps.GpsSumData.NavMode),
+				Quality:      getIntForJsonFromAtomic(&Data.Gps.GpsSumData.Quality),
+				NumUsedSats:  &used,
+				NumTotalSats: &total,
+				StdLongitude: getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdLongitude),
+				StdLatitude:  getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdLatitude),
+				StdAltitude:  getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.StdAltitude),
+				HDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.HDop),
+				VDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.VDop),
+				PDop:         getFloat32ForJsonFromAtomic(&Data.Gps.GpsSumData.PDop),
+				DateTime:     getTimeForJsonFromAtomic(&Data.Gps.GpsSumData.Time),
+				Errors:       getUintForJsonFromAtomic(&Data.Gps.GpsSumData.Errors),
 			}
-		} else {
+			ubloxVer := Data.Gps.GetUbxVersion()
 			qtmVer := Data.Gps.GetQtmVersion()
-			if qtmVer != nil {
+			unicoreVer := Data.Gps.GetUnicoreVersion()
+			if ubloxVer != nil {
+				b, err := ubloxVer.Model.MarshalText()
+				if err == nil {
+					sdEntry.Model = string(b)
+				}
+			} else if qtmVer != nil {
 				b, err := qtmVer.Model.MarshalText()
 				if err == nil {
 					sdEntry.Model = string(b)
 				}
+			} else if unicoreVer != nil {
+				b, err := unicoreVer.Model.MarshalText()
+				if err == nil {
+					sdEntry.Model = string(b)
+				}
 			}
+			Data.SdData.WriteEntry(&sdEntry)
 		}
-		Data.SdData.WriteEntry(&sdEntry)
-		time.Sleep(time.Duration(Data.Config.GetIntValue(cfg.SECTION_DATA, cfg.KEY_DATA_INTERVAL, cfg.DEF_DATA_INTERVAL)) * time.Second)
+		time.Sleep(time.Duration(1000 * time.Millisecond))
 	}
 }
