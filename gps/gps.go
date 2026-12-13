@@ -2753,7 +2753,9 @@ func (gps *Gps) unicoreSendCfg() {
 	gps.unicoreSendMsg("CONFIG SBAS ENABLE AUTO")
 	gps.unicoreSendMsg("CONFIG SBAS TIMEOUT 1800")
 	gps.unicoreSendMsg("MODE ROVER AUTOMOTIVE") // automotive mode
-	//gps.unicoreSendMsg("SAVECONFIG")
+	gps.unicoreSendMsg("CONFIG MMP ENABLE")     // multi path
+
+	gps.unicoreSendMsg("SAVECONFIG")
 
 	// gps.unicoreSendMsg("MODE ROVER SURVEY") // survey mode
 	// gps.unicoreSendMsg("MODE ROVER AUTOMOITIVE") // automotive mode
