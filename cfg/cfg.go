@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	GPS_MONITOR_VERSION = "1.10"
+	GPS_MONITOR_VERSION = "1.11"
 
 	SECTION_GENERAL             = "general"
 	KEY_GENERAL_NAME            = "Name"

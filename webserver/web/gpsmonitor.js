@@ -206,6 +206,21 @@ function doRestart()
 	restart_request.send();
 }
 
+function doPoweroff()
+{
+	var poweroff_request = new XMLHttpRequest();
+	poweroff_request.open("GET","poweroff", true);
+	noCacheInRequest(poweroff_request);
+	poweroff_request.responseType = "text";
+	poweroff_request.onload = function()
+	{
+		document.body.style.cursor = "default";
+		window.location.href = "about:blank"
+	}
+	document.body.style.cursor = "wait";
+	poweroff_request.send();
+}
+
 function doCfg()
 {
 	window.location.href = "config.html";

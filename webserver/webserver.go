@@ -336,6 +336,12 @@ func (ws *WebServer) restart(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Restart sheduled"))
 }
 
+func (ws *WebServer) poweroff(w http.ResponseWriter, r *http.Request) {
+	raspi.PowerOff()
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Poweroff sheduled"))
+}
+
 func (ws *WebServer) indexHandler(w http.ResponseWriter, _ *http.Request) {
 	data, err := fs.ReadFile(webFiles, "web/index.html")
 	if err != nil {
@@ -615,6 +621,7 @@ func (ws *WebServer) StartWebServer(done chan<- error) {
 	mux.HandleFunc("GET /update", ws.getUpdate)
 	mux.HandleFunc("POST /firmwareupdate", ws.fwUpdate)
 	mux.HandleFunc("GET /restart", ws.restart)
+	mux.HandleFunc("GET /poweroff", ws.poweroff)
 	mux.HandleFunc("GET /listsd", ws.listSd)
 	mux.HandleFunc("GET /getsd", ws.getSd)
 	mux.HandleFunc("GET /query", ws.query)

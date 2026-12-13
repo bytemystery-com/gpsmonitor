@@ -421,6 +421,14 @@ func Restart(config *cfg.Cfg) {
 	}()
 }
 
+func PowerOff() {
+	go func() {
+		RebbotRequested.Store(true)
+		time.Sleep(3 * time.Second)
+		exec.Command("systemctl", "poweroff").Run()
+	}()
+}
+
 // kB
 func GetDiskSpace() (free, total uint64, err error) {
 	var stat syscall.Statfs_t

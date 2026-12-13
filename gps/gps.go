@@ -786,6 +786,7 @@ func getGpsNetworkFromSatId(id int) GPSNetwork {
 	return NetworkUnknown
 }
 
+/*
 func getNetwork(talkerId string, satId, systemId int) GPSNetwork {
 	switch talkerId {
 	case "GP":
@@ -819,6 +820,77 @@ func getNetwork(talkerId string, satId, systemId int) GPSNetwork {
 		case 5:
 			return NetworkQZSS
 		case 6:
+			return NetworkNaviC
+		default:
+			return getGpsNetworkFromSatId(satId)
+		}
+	}
+}
+*/
+
+func getNetwork(talkerId string, satId, systemId int) GPSNetwork {
+	switch talkerId {
+	case "GP":
+		if (satId >= 33 && satId <= 64) || (satId >= 152 && satId <= 158) {
+			return NetworkSBAS
+		}
+		return NetworkGPS
+	case "GL":
+		if satId >= 33 && satId <= 64 { // SDCM
+			return NetworkSBAS
+		}
+		return NetworkGLONASS
+	case "GB", "BD":
+		if satId >= 65 && satId <= 75 { // BDSBAS
+			return NetworkSBAS
+		}
+		return NetworkBeiDou
+	case "GA":
+		if satId >= 37 && satId <= 64 { // EGNOS
+			return NetworkSBAS
+		}
+		return NetworkGalileo
+	case "GQ":
+		if satId >= 55 && satId <= 63 { // QZSS-SAIF
+			return NetworkSBAS
+		}
+		return NetworkQZSS
+	case "GI":
+		if satId >= 33 && satId <= 64 { // GAGAN
+			return NetworkSBAS
+		}
+		return NetworkNaviC
+	default: // GN and unknown - try to identify by satID
+		switch systemId {
+		case 1:
+			if (satId >= 33 && satId <= 64) || (satId >= 152 && satId <= 158) {
+				return NetworkSBAS
+			}
+			return NetworkGPS
+		case 2:
+			if satId >= 33 && satId <= 64 { // SDCM
+				return NetworkSBAS
+			}
+			return NetworkGLONASS
+		case 3:
+			if satId >= 37 && satId <= 64 { // EGNOS
+				return NetworkSBAS
+			}
+			return NetworkGalileo
+		case 4:
+			if satId >= 65 && satId <= 75 { // BDSBAS
+				return NetworkSBAS
+			}
+			return NetworkBeiDou
+		case 5:
+			if satId >= 55 && satId <= 63 { // QZSS-SAIF
+				return NetworkSBAS
+			}
+			return NetworkQZSS
+		case 6:
+			if satId >= 33 && satId <= 64 { // GAGAN
+				return NetworkSBAS
+			}
 			return NetworkNaviC
 		default:
 			return getGpsNetworkFromSatId(satId)
@@ -2678,8 +2750,10 @@ func (gps *Gps) unicoreSendCfg() {
 	gps.unicoreSendMsg("MASK 5")
 	gps.unicoreSendMsg("CONFIG PPP ENABLE AUTO")
 	gps.unicoreSendMsg("CONFIG PPP CONVERGE 30 50")
+	gps.unicoreSendMsg("CONFIG SBAS ENABLE AUTO")
+	gps.unicoreSendMsg("CONFIG SBAS TIMEOUT 1800")
 	gps.unicoreSendMsg("MODE ROVER AUTOMOTIVE") // automotive mode
-	// gps.unicoreSendMsg("SAVECONFIG")
+	//gps.unicoreSendMsg("SAVECONFIG")
 
 	// gps.unicoreSendMsg("MODE ROVER SURVEY") // survey mode
 	// gps.unicoreSendMsg("MODE ROVER AUTOMOITIVE") // automotive mode
