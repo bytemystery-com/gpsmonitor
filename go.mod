@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	go.bug.st/serial v1.8.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	gopkg.in/ini.v1 v1.68.0
 )
 

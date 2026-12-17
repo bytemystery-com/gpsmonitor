@@ -34,11 +34,11 @@ mapOpenStreet = new OpenStreetMap('gps_map')
 // mapGoogleMap = new GoogleMap('google_map', 10)
 
 // -------------------------------------------------------------------------------
-const version = "v1.1";
+const version = "v1.2";
 
 let updateDataTimer = null;
 const debug = 0;
-let updateInterval = 5000;
+let updateInterval = 1000;
 let data_request = null;
 let file_request = null;
 const gpsViews = new Array();
@@ -147,6 +147,9 @@ async function doOpenGpx(gpxBlob, filename = "track.gpx") {
     }
 
     const gpxText = await gpxBlob.text();
+	const timeMatch = gpxText.match(/<time>([^<]+)<\/time>/);
+	const trackDate = timeMatch ? new Date(timeMatch[1]) : new Date();
+	const offsetHours = -(trackDate.getTimezoneOffset() / 60);
 
     const form = document.createElement("form");
     form.method = "POST";
@@ -157,6 +160,7 @@ async function doOpenGpx(gpxBlob, filename = "track.gpx") {
 	const fields = {
 		format: "leaflet",
 		units: "metric",
+		time_offset: offsetHours.toString(),
 
 		// Höhenprofil aktivieren & fehlende Höhen automatisch ergänzen
 		add_elevation: "no",       // "no" falls deine GPX bereits gute <ele>-Werte hat
