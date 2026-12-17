@@ -389,7 +389,11 @@ func (sd *SdData) GetData(startTime, endTime time.Time) ([]byte, error) {
 		track[0].Trkseg[index].Trkpt = append(track[0].Trkseg[index].Trkpt, *item)
 		lastTime = item.TimeAsTime
 	}
-	zoneName, offsetSec := time.Now().Zone()
+	refTime := lastTime
+	if refTime.IsZero() {
+		refTime = time.Now()
+	}
+	zoneName, offsetSec := refTime.In(time.Local).Zone()
 	offsetHours := float64(offsetSec) / 3600
 
 	gpxData := GPX{
