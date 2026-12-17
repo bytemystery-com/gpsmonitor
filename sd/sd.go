@@ -389,6 +389,9 @@ func (sd *SdData) GetData(startTime, endTime time.Time) ([]byte, error) {
 		track[0].Trkseg[index].Trkpt = append(track[0].Trkseg[index].Trkpt, *item)
 		lastTime = item.TimeAsTime
 	}
+	zoneName, offsetSec := time.Now().Zone()
+	offsetHours := float64(offsetSec) / 3600
+
 	gpxData := GPX{
 		Version:        "1.1",
 		Creator:        "GpsMonitor " + cfg.GPS_MONITOR_VERSION,
@@ -399,7 +402,7 @@ func (sd *SdData) GetData(startTime, endTime time.Time) ([]byte, error) {
 		Metadata: Metadata{
 			Name:    "GPS Monitor export",
 			Time:    time.Now().UTC().Format(time.RFC3339),
-			Comment: "https://github.com/bytemystery-com/gpsmonitor",
+			Comment: fmt.Sprintf("https://github.com/bytemystery-com/gpsmonitor | Timezone: %s (UTC%+.0f)", zoneName, offsetHours),
 		},
 		Trk: track,
 	}
